@@ -1,0 +1,5 @@
+// Keeps every file on the phone so the games run with no connection
+const C='tray-2.0-d6a63bae0c',F=["./", "arcade.js", "baked.js", "boards.js", "core.js", "fonts/barlow-condensed-latin-600-normal.woff2", "fonts/barlow-condensed-latin-700-normal.woff2", "fonts/barlow-latin-400-normal.woff2", "fonts/barlow-latin-600-normal.woff2", "friends.js", "icon-180.png", "icon-192.png", "icon-512.png", "index.html", "logic.js", "logic2.js", "logic3.js", "manifest.json", "party.js", "solo.js", "starts.js", "style.css", "web.js", "words.js"];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request).then(n=>{const c=n.clone();caches.open(C).then(x=>x.put(e.request,c));return n})))});
