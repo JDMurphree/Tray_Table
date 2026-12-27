@@ -188,6 +188,13 @@ svg{display:block}
 .pbw{position:relative;width:min(100cqw,calc(100cqh*100/180));aspect-ratio:100/180;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px var(--rule)}
 .pbb{min-height:60px}.pbb svg{width:34px;height:34px}.pbl{position:relative;overflow:hidden}.pbl span{position:relative;z-index:1}.pbl .pw{position:absolute;left:0;bottom:0;height:6px;background:#221003;opacity:.55;width:0}.pbl.dim{opacity:.45}
 
+/* 2.1 leaderboard */
+.fld{width:100%;min-height:50px;border-radius:12px;border:2px solid var(--rule);background:var(--bg);color:var(--ink);font:600 19px B,sans-serif;padding:0 14px;margin:6px 0 4px;user-select:text;-webkit-user-select:text}.fld:focus{outline:none;border-color:var(--accent)}
+.err{color:var(--bad)!important;font-weight:600}
+.lbx .seg{margin-bottom:6px}.lbs{color:var(--mute);font-size:15px;margin:6px 0!important}.lbl{list-style:none;padding:0;margin:4px 0}.lbl li{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line)}.lbl b{width:40px;color:var(--mute);font:700 17px BC,sans-serif}.lbl span{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbl em{font:700 19px BC,sans-serif;font-style:normal}
+.lbl .me{background:color-mix(in srgb,var(--accent) 20%,transparent);border-radius:8px}.lbl .me b{color:var(--accent)}.lbme{font-weight:600;margin:8px 0!important}
+.sw b{font-weight:600;color:var(--mute)}
+
 /* web build: keep clear of the notch and the home bar */
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#app{height:100%}
 .sheet{padding-bottom:calc(22px + env(safe-area-inset-bottom))}.toast{bottom:calc(92px + env(safe-area-inset-bottom))}
