@@ -195,6 +195,9 @@ svg{display:block}
 .lbl .me{background:color-mix(in srgb,var(--accent) 20%,transparent);border-radius:8px}.lbl .me b{color:var(--accent)}.lbme{font-weight:600;margin:8px 0!important}
 .sw b{font-weight:600;color:var(--mute)}
 
+/* 2.1 Block Drop pause */
+.bds .bdp{margin-top:auto;min-height:44px;padding:6px 4px;font-size:16px}
+
 /* web build: keep clear of the notch and the home bar */
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#app{height:100%}
 .sheet{padding-bottom:calc(22px + env(safe-area-inset-bottom))}.toast{bottom:calc(92px + env(safe-area-inset-bottom))}
