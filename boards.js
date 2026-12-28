@@ -7,7 +7,7 @@ const MEN=[,'<circle cx="20" cy="12.500" r="6"/><path d="M14.500 19h11l-2 3c.3 4
  '<path d="M8 11l5.500 9L15 8l5 11 5-11 1.500 12L32 11l-3.500 21h-17zM10 32h20v4H10z"/><circle cx="8" cy="10" r="2"/><circle cx="15" cy="7" r="2"/><circle cx="25" cy="7" r="2"/><circle cx="32" cy="10" r="2"/>',
  '<path d="M18.500 2.500h3v3h3v3h-3V12h-3V8.500h-3v-3h3zM20 14c3-4.500 12-3.500 12 4 0 5-4 8-5 11l1 3H12l1-3c-1-3-5-6-5-11 0-7.500 9-8.500 12-4zM10 32h20v4H10z"/>'];
 const MAN_NAME=['','pawn','knight','bishop','rook','queen','king'];
-duel({id:'chess',name:'Chess',G:Chess,
+duel({id:'chess',name:'Chess',G:Chess,flip:true,
   pic:'<path class="a" d="M16 38c0-8 2.500-11 7-15-3.500 1-6 3.500-9.500 3.500-2.500 0-3.500-2.500-2.500-5l6-9.500 1-6.500 5 3.500c9.500 0 14 8 14 18 0 5-1 7-1 11z"/><path d="M11 42h28"/>',
   help:['Orange plays first in the first game, then you swap. Tap a piece to see where it can go.','Castling: move the king two squares toward a rook and the rook hops over. En passant and promotion are included.','A game is drawn by stalemate, by the same position three times, after fifty moves with no capture or pawn move, or when neither side has enough left to win.'],
   ai:(s,l)=>Chess.ai(s,l),why:s=>Chess.why(s),extra:s=>Chess.check(s)?'Check!':'',

@@ -198,6 +198,18 @@ svg{display:block}
 /* 2.1 Block Drop pause */
 .bds .bdp{margin-top:auto;min-height:44px;padding:6px 4px;font-size:16px}
 
+/* 2.3 online play */
+.netbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 12px 4px;padding:6px 12px;border-radius:10px;background:var(--panel);color:var(--ink);font-size:15px;flex:none}
+.netbar small{color:var(--mute);letter-spacing:2px;font-weight:700}
+.netbar.warn{background:var(--p2);color:#fff}.netbar.warn small{color:#fff}
+.netjoin{display:block;width:100%;text-align:left;background:var(--panel);color:var(--ink);border:2px solid var(--rule);border-radius:14px;padding:11px 14px;margin:14px 0 2px}
+.netjoin b{display:block;font:700 20px/1.15 BC,sans-serif}.netjoin span{font-size:15px;color:var(--mute)}
+.netjoin.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}.netjoin.on span{color:var(--on-accent)}
+.bigcode{font:700 54px/1 BC,sans-serif;letter-spacing:12px;text-align:center;margin:10px 0 12px;color:var(--accent)}
+.fld.code{text-align:center;font-size:32px;letter-spacing:10px;text-transform:uppercase}
+.lobby .lbl{margin:6px 0}
+.sq.flip{transform:rotate(180deg)}.sq.flip .pc>*{transform:rotate(180deg)}
+
 /* web build: keep clear of the notch and the home bar */
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#app{height:100%}
 .sheet{padding-bottom:calc(22px + env(safe-area-inset-bottom))}.toast{bottom:calc(92px + env(safe-area-inset-bottom))}
