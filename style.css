@@ -209,6 +209,7 @@ svg{display:block}
 .fld.code{text-align:center;font-size:32px;letter-spacing:10px;text-transform:uppercase}
 .lobby .lbl{margin:6px 0}
 .sq.flip{transform:rotate(180deg)}.sq.flip .pc>*{transform:rotate(180deg)}
+.sea.set{display:grid;gap:1px;padding:0;border-radius:8px;background:var(--rule)}
 
 /* web build: keep clear of the notch and the home bar */
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#app{height:100%}
