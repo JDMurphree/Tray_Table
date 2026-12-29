@@ -210,6 +210,7 @@ svg{display:block}
 .lobby .lbl{margin:6px 0}
 .sq.flip{transform:rotate(180deg)}.sq.flip .pc>*{transform:rotate(180deg)}
 .sea.set{display:grid;gap:1px;padding:0;border-radius:8px;background:var(--rule)}
+.sheet .ver{text-align:center;color:var(--mute);font-size:14px;margin:10px 0 0}
 
 /* web build: keep clear of the notch and the home bar */
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#app{height:100%}
