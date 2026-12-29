@@ -211,6 +211,8 @@ svg{display:block}
 .sq.flip{transform:rotate(180deg)}.sq.flip .pc>*{transform:rotate(180deg)}
 .sea.set{display:grid;gap:1px;padding:0;border-radius:8px;background:var(--rule)}
 .sheet .ver{text-align:center;color:var(--mute);font-size:14px;margin:10px 0 0}
+.sheet .upd{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:var(--ink);font-size:17px;padding:12px 0;text-align:left}.sheet .upd b{color:var(--accent);font-weight:700}
+.sheet .upd{border-top:1px solid var(--rule)}
 
 /* web build: keep clear of the notch and the home bar */
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#app{height:100%}
