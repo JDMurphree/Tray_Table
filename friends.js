@@ -36,6 +36,16 @@ duel({id:'four',name:'Four in a Row',G:Four,next:()=>'Tap a column to drop your 
   show(s,an){const L=Four.line(s)||[];this.cells.forEach((b,i)=>{const h=b.firstChild,v=s.b[i];h.replaceChildren();if(v){const d=$('div',{class:`disc p${v===1?1:2}${L.includes(i)?' win':''}`});if(an&&s.last===i){const r=i/7|0;d.style.setProperty('--y',-(r+1)*122+'%');d.style.setProperty('--t',.13+r*.05+'s');d.classList.add('fall')}h.append(d)}})}
 });
 
+/* ---------- Tic-Tac-Toe ---------- */
+const XO=v=>v===1?'<svg viewBox="0 0 10 10"><path d="M2 2l6 6M8 2L2 8"/></svg>':'<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="3.200"/></svg>';
+duel({id:'ttt',name:'Tic-Tac-Toe',G:TTT,next:()=>'Tap an empty square',
+  pic:'<path d="M18 6v36M30 6v36M6 18h36M6 30h36" opacity=".5"/><path class="a" d="M8.500 8.500l7 7M15.500 8.500l-7 7M32.500 32.500l7 7M39.500 32.500l-7 7"/><circle cx="24" cy="24" r="3.800"/><circle cx="36" cy="12" r="3.800"/>',
+  help:['Take turns putting your mark in an empty square. Player 1 is X and player 2 is O. Who goes first swaps each game.','Three in a row across, up and down, or on a diagonal wins. A full board with no line is a draw.'],
+  ai:(s,l)=>think(TTT,s,[40,80,300][l],[1,2,9][l],[.45,.12,0][l]),
+  build(){this.cells=range(9).map(i=>$('button',{'aria-label':`Square ${i+1}`,onclick:()=>{if(this.human()&&!this.g.s.b[i])this.play(i)}}));return $('div',{class:'ttt'},this.cells)},
+  show(s,an){const L=TTT.line(s)||[];this.cells.forEach((b,i)=>{const v=s.b[i];b.className=(v?'p'+(v===1?1:2):'')+(L.includes(i)?' win':'')+(an&&s.last===i?' new':'');b.innerHTML=v?XO(v):''})}
+});
+
 /* ---------- Checkers ---------- */
 duel({id:'checkers',name:'Checkers',G:Checkers,flip:true,next(s){return this.pick===null?(Checkers.moves(s)[0].caps.length?'You have a jump and must take it. Tap the ringed piece':'Tap a ringed piece to pick it up'):'Now tap an orange dot to move there'},
   pic:'<rect x="5" y="5" width="38" height="38" rx="4"/><path class="f" d="M5 5h12.700v12.700H5zM30.300 5H43v12.700H30.300zM17.700 17.700h12.600v12.600H17.700zM5 30.300h12.700V43H5zM30.300 30.300H43V43H30.300z" opacity=".45"/><circle class="a" cx="24" cy="24" r="10"/>',

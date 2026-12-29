@@ -3,7 +3,7 @@
    Every time a game saves itself, a changed copy is sent up. Other phones check every second or two and redraw.
    While in an online game, the phone's own saved game for that title is set aside and put back when you leave. */
 const NET={
-  GAMES:{four:2,checkers:2,chess:2,backgammon:2,dots:2,sea:2,dice:[2,3,4],rummy:[2,3,4],train:[2,3,4]},
+  GAMES:{four:2,ttt:2,checkers:2,chess:2,backgammon:2,dots:2,sea:2,dice:[2,3,4],rummy:[2,3,4],train:[2,3,4]},
   room:(r=>{if(r){delete r.sheet;delete r.paintLobby}return r})(store.get('net:room',null)),
   on:()=>LB.on(),
   keep(){const R=NET.room;if(!R)return;const{sheet,paintLobby,...k}=R;store.set('net:room',k)},

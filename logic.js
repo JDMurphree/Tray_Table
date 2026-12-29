@@ -173,6 +173,14 @@ function think(G,s0,ms,depthMax,blunder=0,r=Math.random){
     best=bm;order=sc.sort((x,y)=>y[1]-x[1]).map(x=>x[0]);if(Math.abs(a)>=1e6)break}}catch(e){if(e!==OUT)throw e}
   return best}
 
+const TTT={LINES:[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],
+  init:()=>({b:Array(9).fill(0),turn:1,last:-1}),
+  moves:s=>[4,0,2,6,8,1,3,5,7].filter(c=>!s.b[c]),
+  play(s,c){const b=s.b.slice();b[c]=s.turn;return{b,turn:-s.turn,last:c}},
+  line:s=>TTT.LINES.find(l=>s.b[l[0]]&&l.every(c=>s.b[c]===s.b[l[0]]))||null,
+  end(s){const l=TTT.line(s);return l?s.b[l[0]]:s.b.every(Boolean)?0:null},
+  worth(s,me){let v=0;for(const l of TTT.LINES){let a=0,z=0;for(const c of l){if(s.b[c]===me)a++;else if(s.b[c])z++}if(!z)v+=[0,1,8][a]||0;else if(!a)v-=[0,1,8][z]||0}return v}};
+
 const Four={W:7,H:6,
   LINES:(()=>{const o=[];for(let y=0;y<6;y++)for(let x=0;x<7;x++)for(const[dx,dy]of[[1,0],[0,1],[1,1],[1,-1]]){const ex=x+dx*3,ey=y+dy*3;if(ex<7&&ey<6&&ey>=0)o.push([0,1,2,3].map(i=>(y+dy*i)*7+x+dx*i))}return o})(),
   init:()=>({b:Array(42).fill(0),turn:1,last:-1}),

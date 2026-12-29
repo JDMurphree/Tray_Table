@@ -31,7 +31,7 @@ const App={games:{},cur:null,timers:[],sheets:[],
       $('h2',{},'Puzzles'),$('div',{class:'tiles two'},['sudoku','words'].map(tile)),
       $('h2',{},'Arcade'),$('div',{class:'tiles'},['blocks','snake','pinball'].map(tile)),
       $('h2',{},'For up to 4 players'),$('div',{class:'tiles'},['dice','rummy','train'].map(tile)),
-      $('h2',{},'For 2, or against the phone'),$('div',{class:'tiles'},['checkers','chess','backgammon','four','dots','sea'].map(tile))))},
+      $('h2',{},'For 2, or against the phone'),$('div',{class:'tiles'},['checkers','chess','backgammon','four','ttt','dots','sea'].map(tile))))},
   open(id){App.stop();App.closeAll();const g=App.games[id];store.set('last',id);const play=$('div',{class:'play'}),info=$('div',{class:'info num'});
     const menu=()=>App.sheet(g.name,null,[['Back to main menu',App.home],...g.menu().map(([t,f])=>[t,f]),['How to play',()=>App.quick(id)]]);
     App.root().replaceChildren($('div',{class:'game'},$('div',{class:'bar'},$('button',{class:'ic','aria-label':'Back to games',onclick:App.home,html:ICON.back}),$('h1',{},g.name),info,$('button',{class:'ic','aria-label':'Menu',onclick:menu,html:ICON.more})),play));

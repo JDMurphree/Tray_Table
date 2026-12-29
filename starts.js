@@ -7,6 +7,7 @@ poker:['Pick a bet, then tap Deal to get five cards.','Tap the cards you want to
 sudoku:['Fill every row, column and 3 by 3 box with the numbers 1 to 9.','Tap an empty square, then tap a number.','Use Notes to pencil in maybes. Wrong numbers get a wavy underline.'],
 words:['Find the words listed under the grid.','Put your finger on the first letter, drag to the last letter, and let go.','Stuck? The menu at top right can find one for you.'],
 dice:['Tap Roll. Then tap the dice you want to keep and roll the others, up to three rolls.','Tap a glowing number on the score sheet to take those points. That ends your turn.','Every row can be used only once. Fill all 13 rows, and the highest total wins.'],
+ttt:['Tap a square to put your mark there. Player 1 is X, player 2 is O.','Get three in a row, across, down or on a diagonal.','Block the other player when they have two in a row.'],
 four:['Tap a column to drop your disc in.','Get four of your discs in a line, in any direction.','Block the other player when they have three.'],
 checkers:['Tap one of your pieces with a dark ring, then tap an orange dot to move there.','Jump over an enemy piece to capture it. If you can jump, you must.','Reach the far side to crown a king, which can move backward too.'],
 chess:['Tap one of your pieces. Dots show everywhere it can go.','Tap a dot to move there. A ringed enemy piece is one you can capture.','Trap the enemy king so it cannot escape. That is checkmate, and you win.'],
