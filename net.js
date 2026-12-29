@@ -54,6 +54,7 @@ const NET={
   /* ---- keeping in step ---- */
   /* r: what the server sent back. Returns true when it opened or redrew the game. */
   apply(r){const R=NET.room;if(!R||!r)return false;R.names=r.names||R.names;R.gone=r.gone||[];if(typeof r.seat==='number')R.seat=r.seat;
+    {const left=R.names.filter((n,i)=>i!==R.seat&&R.gone.includes(n));if(left.length){const g=App.games[R.game];NET.drop();if(App.cur)App.home();App.sheet('Online game over',`${left.join(' and ')} left the ${g.name} game, so it has ended. You can start or join a new one now.`,[['OK',null,1]]);return true}}
     if(r.state===undefined||r.state===null){R.ver=r.ver;NET.keep();if(!R.live&&R.paintLobby)R.paintLobby();NET.bar();return false}
     const j=JSON.stringify(r.state);R.ver=r.ver;if(j===R.last&&R.live){NET.keep();NET.bar();return false}R.last=j;
     if(!R.live){R.live=true;if(store.get('net:stash:'+R.game)===undefined)store.set('net:stash:'+R.game,store.get('g:'+R.game,null));store.set('g:'+R.game,r.state);NET.keep();if(R.sheet)R.sheet.close();App.open(R.game);return true}
@@ -70,7 +71,7 @@ const NET={
     catch(e){if(e.server&&/no longer available/.test(e.message))return NET.gone();NET.down=(NET.down||0)+1;NET.bar()}
     finally{NET.sending=false}},
   async poll(){const R=NET.room;if(!R||NET.polling||document.hidden)return;if(R.pending)return NET.flush();NET.polling=true;
-    try{const r=await NET.call('room_get',{p_code:R.code,p_device:LB.me(),p_since:R.live?R.ver:-1});if(NET.room!==R||R.pending)return;NET.down=0;NET.apply(r);
+    try{const r=await NET.call('room_get',{p_code:R.code,p_device:LB.me(),p_since:R.live?R.ver:-1});if(NET.room!==R||R.pending)return;NET.down=0;NET.apply(r);if(NET.room!==R)return;
       if(!R.live&&R.host&&r.names.length>=R.seats&&r.state===null){R.pending=JSON.stringify(NET.fresh(R.game,r.names));NET.keep();await NET.flush();if(NET.room===R&&!R.pending){const s=JSON.parse(R.last);R.last=null;NET.apply({...r,ver:R.ver,state:s})}}}
     catch(e){if(e.server&&/no longer available/.test(e.message))NET.gone();else{NET.down=(NET.down||0)+1;NET.bar()}}
     finally{NET.polling=false}},
