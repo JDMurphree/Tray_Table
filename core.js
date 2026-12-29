@@ -33,7 +33,7 @@ const App={games:{},cur:null,timers:[],sheets:[],
       $('h2',{},'For up to 4 players'),$('div',{class:'tiles'},['dice','rummy','train'].map(tile)),
       $('h2',{},'For 2, or against the phone'),$('div',{class:'tiles'},['checkers','chess','backgammon','four','dots','sea'].map(tile))))},
   open(id){App.stop();App.closeAll();const g=App.games[id];store.set('last',id);const play=$('div',{class:'play'}),info=$('div',{class:'info num'});
-    const menu=()=>App.sheet(g.name,null,[...g.menu().map(([t,f])=>[t,f]),['How to play',()=>App.quick(id)]]);
+    const menu=()=>App.sheet(g.name,null,[['Back to main menu',App.home],...g.menu().map(([t,f])=>[t,f]),['How to play',()=>App.quick(id)]]);
     App.root().replaceChildren($('div',{class:'game'},$('div',{class:'bar'},$('button',{class:'ic','aria-label':'Back to games',onclick:App.home,html:ICON.back}),$('h1',{},g.name),info,$('button',{class:'ic','aria-label':'Menu',onclick:menu,html:ICON.more})),play));
     App.cur=g;g.ui={play,info:t=>info.textContent=t};g.mount(play);if(!store.get('seen:'+id)){store.set('seen:'+id,1);App.quick(id,true)}},
   quick(id,first){const g=App.games[id];App.sheet(g.name+' in three steps',$('ol',{class:'steps'},START[id].map((t,i)=>$('li',{},$('b',{},i+1),$('span',{},t)))),[[first?'Got it, let\'s play':'Got it',null,1],['Full rules',()=>App.rules(id)]])},

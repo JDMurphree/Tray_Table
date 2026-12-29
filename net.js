@@ -4,9 +4,10 @@
    While in an online game, the phone's own saved game for that title is set aside and put back when you leave. */
 const NET={
   GAMES:{four:2,checkers:2,chess:2,backgammon:2,dots:2,sea:2,dice:[2,3,4],rummy:[2,3,4],train:[2,3,4]},
-  room:store.get('net:room',null),
+  room:(r=>{if(r){delete r.sheet;delete r.paintLobby}return r})(store.get('net:room',null)),
   on:()=>LB.on(),
-  keep(){store.set('net:room',NET.room)},
+  keep(){const R=NET.room;if(!R)return;const{sheet,paintLobby,...k}=R;store.set('net:room',k)},
+  shut(){const R=NET.room;try{if(R&&R.sheet&&typeof R.sheet.close==='function')R.sheet.close()}catch(e){}if(R)R.sheet=null},
   is:id=>!!(NET.room&&NET.room.live&&NET.room.game===id),
   seat:()=>NET.room?NET.room.seat:0,
   async call(fn,args){const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
@@ -54,10 +55,10 @@ const NET={
   /* ---- keeping in step ---- */
   /* r: what the server sent back. Returns true when it opened or redrew the game. */
   apply(r){const R=NET.room;if(!R||!r)return false;R.names=r.names||R.names;R.gone=r.gone||[];if(typeof r.seat==='number')R.seat=r.seat;
-    {const left=R.names.filter((n,i)=>i!==R.seat&&R.gone.includes(n));if(left.length){const g=App.games[R.game];NET.drop();if(App.cur)App.home();App.sheet('Online game over',`${left.join(' and ')} left the ${g.name} game, so it has ended. You can start or join a new one now.`,[['OK',null,1]]);return true}}
+    {const left=R.names.filter((n,i)=>i!==R.seat&&R.gone.includes(n));if(left.length){const g=App.games[R.game],away=!!App.cur;NET.drop();if(away)App.home();App.sheet('Online game over',`${left.join(' and ')} left the ${g.name} game, so it has ended. You can start or join a new one now.`,[['OK',null,1]]);return true}}
     if(r.state===undefined||r.state===null){R.ver=r.ver;NET.keep();if(!R.live&&R.paintLobby)R.paintLobby();NET.bar();return false}
     const j=JSON.stringify(r.state);R.ver=r.ver;if(j===R.last&&R.live){NET.keep();NET.bar();return false}R.last=j;
-    if(!R.live){R.live=true;if(store.get('net:stash:'+R.game)===undefined)store.set('net:stash:'+R.game,store.get('g:'+R.game,null));store.set('g:'+R.game,r.state);NET.keep();if(R.sheet)R.sheet.close();App.open(R.game);return true}
+    if(!R.live){R.live=true;if(store.get('net:stash:'+R.game)===undefined)store.set('net:stash:'+R.game,store.get('g:'+R.game,null));store.set('g:'+R.game,r.state);NET.keep();NET.shut();App.open(R.game);return true}
     store.set('g:'+R.game,r.state);NET.keep();const g=App.games[R.game];
     if(App.cur===g){App.stop();NET.quiet=true;try{g.mount(g.ui.play)}finally{NET.quiet=false}NET.bar();buzz(15)}
     else if(App.cur!==null||document.querySelector('.home'))App.toast(`${NET.who()} moved in ${g.name}`);return true},
@@ -75,12 +76,12 @@ const NET={
       if(!R.live&&R.host&&r.names.length>=R.seats&&r.state===null){R.pending=JSON.stringify(NET.fresh(R.game,r.names));NET.keep();await NET.flush();if(NET.room===R&&!R.pending){const s=JSON.parse(R.last);R.last=null;NET.apply({...r,ver:R.ver,state:s})}}}
     catch(e){if(e.server&&/no longer available/.test(e.message))NET.gone();else{NET.down=(NET.down||0)+1;NET.bar()}}
     finally{NET.polling=false}},
-  gone(){const R=NET.room;if(!R)return;NET.drop();App.sheet('Online game ended','That game is no longer on the server. Games are cleared after 3 days without a move.',[['OK',null,1]])},
+  gone(){const R=NET.room;if(!R)return;const away=!!App.cur;NET.drop();if(away)App.home();App.sheet('Online game ended','That game is no longer on the server. Games are cleared after 3 days without a move.',[['OK',null,1]])},
 
   /* ---- leaving ---- */
   leave(sure){const R=NET.room;if(!R)return;if(!sure)return App.sheet('Leave this online game?','The other players will see that you left. You cannot come back to it.',[['Leave',()=>NET.leave(true),1],['Stay',null]]);
-    NET.call('room_leave',{p_code:R.code,p_device:LB.me()}).catch(()=>{});NET.drop();if(App.cur)App.open(App.cur.id);else App.home()},
-  drop(){const R=NET.room;if(!R)return;if(R.live){const k='net:stash:'+R.game,s=store.get(k);if(s)store.set('g:'+R.game,s);else store.del('g:'+R.game);store.del(k)}if(R.sheet)R.sheet.close();NET.room=null;store.del('net:room');document.querySelectorAll('.netbar').forEach(e=>e.remove())},
+    NET.call('room_leave',{p_code:R.code,p_device:LB.me()}).catch(()=>{});NET.drop();App.home();App.toast('You left the online game')},
+  drop(){const R=NET.room;if(!R)return;if(R.live&&App.cur&&App.cur.id===R.game){App.stop();App.cur=null}if(R.live){const k='net:stash:'+R.game,s=store.get(k);if(s)store.set('g:'+R.game,s);else store.del('g:'+R.game);store.del(k)}NET.shut();NET.room=null;store.del('net:room');document.querySelectorAll('.netbar').forEach(e=>e.remove())},
 
   /* strip under the title bar during an online game */
   bar(){const R=NET.room,el=document.querySelector('.game .netbar');if(!R||!R.live||!App.cur||App.cur.id!==R.game){if(el)el.remove();return}
