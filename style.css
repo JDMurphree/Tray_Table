@@ -259,6 +259,10 @@ body.day .crtab{background:#2f7d5f}
 .puck{top:3px;right:3px}
 .crhard .crs .chipv{position:static;transform:none;margin-top:2px}
 .crn{padding-top:7px}
+.crhists{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+.crhist{display:grid;grid-template-columns:26px 1fr 78px 36px;align-items:center;gap:8px;font-size:15px}
+.crhist b{font:700 18px/1 BC,sans-serif;text-align:right}.crhist .bar{height:14px;background:var(--panel);border-radius:7px;overflow:hidden}
+.crhist .bar i{display:block;height:100%;background:var(--accent);border-radius:7px}.crhist small{color:var(--mute);text-align:right}
 
 /* web build: keep clear of the notch and the home bar */
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#app{height:100%}

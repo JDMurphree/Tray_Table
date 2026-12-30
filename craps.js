@@ -25,7 +25,7 @@ const CR={
   dice(){const a=new Uint32Array(2);crypto.getRandomValues(a);return[a[0]%6+1,a[1]%6+1]},
   /* settle one roll for everyone. Returns a new state; res[i] = {net, items:[[label, amount]]} */
   roll(s0,d){const s=JSON.parse(JSON.stringify(s0)),t=d[0]+d[1],hard=d[0]===d[1],p=s.point,out=[];
-    s.dice=d;s.rid++;
+    s.dice=d;s.rid++;s.hist=s.hist||Array(13).fill(0);s.hist[t]++;
     s.bets.forEach((b,i)=>{const it=[],win=(l,v)=>{v=Math.floor(v);if(v){s.bank[i]+=v;it.push([l,v])}},back=v=>{s.bank[i]+=v},lose=(l,v)=>{if(v)it.push([l,-v])};
       // field: one roll
       if(b.field){if([3,4,9,10,11].includes(t))win('Field',b.field);else if(t===2)win('Field',b.field*2);else if(t===12)win('Field',b.field*3);else{lose('Field',b.field);b.field=0}}
@@ -61,7 +61,11 @@ App.add({id:'craps',name:'Craps',
   pic:'<rect x="4" y="14" width="20" height="20" rx="4" transform="rotate(-12 14 24)"/><rect class="a" x="24" y="10" width="20" height="20" rx="4" transform="rotate(10 34 20)"/><circle class="f" cx="10" cy="19" r="1.800"/><circle class="f" cx="18" cy="28" r="1.800"/><circle class="f" cx="14" cy="23.500" r="1.800"/>',
   note:s=>s.net?`Online, ${s.n} players`:`$${money(s.bank[0])} in chips`,
   save(){if(this.s)store.set('g:craps',this.s)},
-  menu(){return[['New table',()=>this.choose()],['Statistics',()=>{const t=App.stats.get('craps');App.showStats('Craps',[['Rolls',t.rolls||0],['Biggest stack',`$${money(Math.max(t.best||0,CR.START))}`],['Refills',t.refill||0]])}]]},
+  menu(){return[['Add $1,000 in chips',()=>this.more()],['Dice history',()=>this.history()],['New table',()=>this.choose()],['Statistics',()=>{const t=App.stats.get('craps');App.showStats('Craps',[['Rolls',t.rolls||0],['Biggest stack',`$${money(Math.max(t.best||0,CR.START))}`],['Refills',t.refill||0]])}]]},
+  more(){const s=this.s,i=this.me(),o={t:'refill'};this.apply(s,i,o);App.stats.add('craps','refill');this.act(o);App.toast('Added $1,000. You have $'+money(s.bank[i]))},
+  history(){const h=this.s.hist||Array(13).fill(0),n=h.reduce((a,v)=>a+v,0),W=[0,0,1,2,3,4,5,6,5,4,3,2,1],top=Math.max(1,...h.slice(2));
+    const rows=range(11).map(k=>{const t=k+2,c=h[t]||0;return $('div',{class:'crhist'},$('b',{class:'num'},t),$('div',{class:'bar'},$('i',{style:`width:${c/top*100}%`})),$('span',{class:'num'},n?`${c} · ${Math.round(c/n*100)}%`:'0'),$('small',{class:'num'},Math.round(W[t]/36*100)+'%'))});
+    App.sheet('Dice history',[$('p',{},n?`${n} roll${n>1?'s':''} at this table. The last column is how often each total comes up in the long run.`:'No rolls yet at this table.'),$('div',{class:'crhists'},rows),$('p',{class:'lbs'},'7 is the most common total: 6 of the 36 ways two dice can land make 7, so about 1 roll in 6 is a 7. The dice use your phone\'s secure random number generator, the same kind used for passwords.')],[['OK',null,1]])},
   me(){return this.s&&this.s.net?NET.seat():0},
   mount(){this.chip=this.chip||store.get('o:chip',5);this.s=App.saved('craps');if(!this.s)return this.choose(true);this.show()},
   choose(lock){App.sheet('Craps',null,[['Just me',()=>{App.stop();this.s=CR.init(['You']);this.show()},1],...(NET.on()?[['Play friends online',()=>NET.start('craps')]]:[])],lock)},
