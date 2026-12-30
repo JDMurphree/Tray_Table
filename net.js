@@ -3,7 +3,7 @@
    Every time a game saves itself, a changed copy is sent up. Other phones check every second or two and redraw.
    While in an online game, the phone's own saved game for that title is set aside and put back when you leave. */
 const NET={
-  GAMES:{four:2,ttt:2,checkers:2,chess:2,backgammon:2,dots:2,sea:2,dice:[2,3,4],rummy:[2,3,4],train:[2,3,4]},
+  GAMES:{four:2,ttt:2,craps:[2,3,4],checkers:2,chess:2,backgammon:2,dots:2,sea:2,dice:[2,3,4],rummy:[2,3,4],train:[2,3,4]},
   room:(r=>{if(r){delete r.sheet;delete r.paintLobby}return r})(store.get('net:room',null)),
   on:()=>LB.on(),
   keep(){const R=NET.room;if(!R)return;const{sheet,paintLobby,...k}=R;store.set('net:room',k)},
@@ -47,6 +47,7 @@ const NET={
   /* first state, built by the player who started the game */
   fresh(id,names){const n=names.length,net={names};
     if(App.games[id].begin&&App.games[id].G)return{mode:'friend',lvl:0,tally:[0,0],starter:1,s:App.games[id].begin(1),hist:[],net};
+    if(id==='craps')return{...CR.init(names),net};
     if(id==='sea')return{mode:'friend',lvl:0,step:'place',who:0,ready:true,f:[Sea.place(),Sea.place()],shots:[[],[]],msg:'',last:-1,net};
     if(id==='dice')return{n,p:0,cards:range(n).map(()=>Array(13).fill(null)),bonus:Array(n).fill(0),d:[1,2,3,4,5],h:Array(5).fill(false),left:3,net};
     if(id==='rummy'){const s=TR.init({mode:'friend',n,hard:false,tot:Array(n).fill(0),wins:Array(n).fill(0),first:0,net});s.ready=true;return s}
@@ -67,8 +68,10 @@ const NET={
   saved(g){if(!NET.is(g.id)||NET.quiet)return;const st=g.g||g.s;if(!st)return;if(!st.net)st.net={names:NET.room.names};const j=JSON.stringify(st);if(j===NET.room.last)return;NET.room.pending=j;NET.keep();NET.flush()},
   async flush(){const R=NET.room;if(!R||!R.pending||NET.sending)return;NET.sending=true;const j=R.pending;
     try{const r=await NET.call('room_put',{p_code:R.code,p_device:LB.me(),p_ver:R.ver,p_state:JSON.parse(j)});if(NET.room!==R)return;
-      if(r.conflict){R.pending=null;R.last=null;NET.apply(r);App.toast('Someone else moved first. Here is the latest.')}
-      else{R.ver=r.ver;R.last=j;if(R.pending===j)R.pending=null;NET.keep();NET.down=0;NET.bar()}}
+      const g=App.games[R.game];
+      if(r.conflict&&g.netMerge&&r.state&&App.cur===g&&NET.is(g.id)){R.ver=r.ver;R.last=JSON.stringify(r.state);const m=g.netMerge(r.state);g.s=m;store.set('g:'+R.game,m);R.pending=JSON.stringify(m);if(R.pending===R.last)R.pending=null;NET.keep();NET.quiet=true;try{g.show()}finally{NET.quiet=false}setTimeout(()=>NET.flush(),0)}
+      else if(r.conflict){R.pending=null;R.last=null;NET.apply(r);App.toast('Someone else moved first. Here is the latest.')}
+      else{R.ver=r.ver;R.last=j;if(R.pending===j)R.pending=null;if(g.netAcked)g.netAcked(JSON.parse(j));NET.keep();NET.down=0;NET.bar()}}
     catch(e){if(e.server&&/no longer available/.test(e.message))return NET.gone();NET.down=(NET.down||0)+1;NET.bar()}
     finally{NET.sending=false}},
   async poll(){const R=NET.room;if(!R||NET.polling||document.hidden)return;if(R.pending)return NET.flush();NET.polling=true;
