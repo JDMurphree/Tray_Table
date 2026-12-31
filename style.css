@@ -264,6 +264,19 @@ body.day .crtab{background:#2f7d5f}
 .crhist b{font:700 18px/1 BC,sans-serif;text-align:right}.crhist .bar{height:14px;background:var(--panel);border-radius:7px;overflow:hidden}
 .crhist .bar i{display:block;height:100%;background:var(--accent);border-radius:7px}.crhist small{color:var(--mute);text-align:right}
 
+/* 3.2 Snake game pad */
+.snplay{touch-action:none}
+.sndpad{flex:none;align-self:center;display:grid;grid-template:repeat(3,62px)/repeat(3,62px);grid-template-areas:". u ." "l h r" ". d .";touch-action:none;user-select:none;-webkit-user-select:none;margin:2px 0 4px}
+.sndpad .arm{display:grid;place-items:center;background:var(--panel);border:2px solid var(--rule);color:var(--ink)}
+.sndpad .arm svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:2.600}
+.sndpad .a0{grid-area:u;border-radius:14px 14px 4px 4px;border-bottom:0}
+.sndpad .a2{grid-area:d;border-radius:4px 4px 14px 14px;border-top:0}
+.sndpad .a3{grid-area:l;border-radius:14px 4px 4px 14px;border-right:0}
+.sndpad .a1{grid-area:r;border-radius:4px 14px 14px 4px;border-left:0}
+.sndpad .hub{grid-area:h;background:var(--panel);border-top:2px solid var(--panel)}
+.sndpad .arm.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+@media (max-height:700px){.sndpad{grid-template-rows:repeat(3,50px);grid-template-columns:repeat(3,50px)}}
+
 /* web build: keep clear of the notch and the home bar */
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#app{height:100%}
 .sheet{padding-bottom:calc(22px + env(safe-area-inset-bottom))}.toast{bottom:calc(92px + env(safe-area-inset-bottom))}

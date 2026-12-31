@@ -9,7 +9,7 @@
   if(!('vibrate' in navigator)){const s=App.settings;App.settings=function(){s.call(App);document.querySelectorAll('.sheet .sw').forEach(b=>{if(/Vibrate/.test(b.textContent))b.remove()})}}
   if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));
   /* Look for a newer version whenever the app is opened or brought back. Switch to it on the home screen, never in the middle of a game. */
-  const BUILD='e1f8134443';let newer=false;
+  const BUILD='f3aa5c6a50';let newer=false;
   const swap=()=>{if(!newer||App.cur||document.querySelector('.sheet'))return;try{if(sessionStorage.getItem('tt:to')===newer)return;sessionStorage.setItem('tt:to',newer)}catch(e){}
     (navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{}):Promise.resolve()).then(()=>location.reload())};
   const check=()=>{if(location.protocol==='file:'||document.hidden||!navigator.onLine)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();if(/^[0-9a-f]{10}$/.test(t)&&t!==BUILD){newer=t;swap()}}).catch(()=>{})};

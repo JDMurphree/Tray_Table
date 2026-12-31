@@ -87,7 +87,7 @@ const SN={W:15,H:21,DX:[0,1,0,-1],DY:[-1,0,1,0]};
 App.add({id:'snake',name:'Snake',
   pic:'<path class="al" d="M8 38h14a6 6 0 0 0 6-6v-6a6 6 0 0 1 6-6h4a5 5 0 0 0 5-5v-3" stroke-width="6" fill="none"/><circle class="f" cx="43" cy="9.500" r="1.200"/><circle cx="13" cy="15" r="5"/><path d="M13 10c1-2.500 3-3 4.500-3"/>',
   note:s=>`${s.score} points, ${s.body.length} long`,
-  help:['Steer the snake to the apples. Each one makes it longer and a little faster.','Swipe on the board in the direction you want to go, or tap the arrow buttons. The snake cannot turn straight back on itself.','After every fifth apple, a gold star appears for a few seconds. Grab it for 50 points.','Run into yourself, or into a wall, and the game is over. In the menu you can turn the walls off, so the snake wraps around to the other side instead.','The game pauses by itself when you open the menu or leave the app.'],
+  help:['Steer the snake to the apples. Each one makes it longer and a little faster.','Swipe anywhere on the screen in the direction you want to go, or use the game pad. You can roll your thumb around the pad without lifting it. The snake cannot turn straight back on itself.','After every fifth apple, a gold star appears for a few seconds. Grab it for 50 points.','Run into yourself, or into a wall, and the game is over. In the menu you can turn the walls off, so the snake wraps around to the other side instead.','The game pauses by itself when you open the menu or leave the app.'],
   opt:()=>store.get('o:snake',{walls:true}),
   save(){if(this.s)store.set('g:snake',this.s)},
   menu(){const o=this.opt();return[['New game',()=>this.fresh()],...(LB.on()?[['Global leaderboard',()=>LB.show('snake',this.s&&!this.s.walls?'wrap':'walls')]]:[]),[o.walls?'Turn walls off (wrap around)':'Turn walls on',()=>{store.set('o:snake',{walls:!o.walls});App.toast(o.walls?'From the next game, the snake wraps around the edges':'From the next game, the edges are walls')}],['Statistics',()=>{const t=App.stats.get('snake');App.showStats('Snake',[['Games played',t.games||0],['High score with walls',t.bw||'None yet'],['High score, wrapping around',t.bn||'None yet'],['Longest snake',t.len||0]])}]]},
@@ -96,7 +96,7 @@ App.add({id:'snake',name:'Snake',
   empty(){const s=this.s,used=new Set(s.body);if(s.bonus)used.add(s.bonus.c);used.add(s.food);return range(SN.W*SN.H).filter(c=>!used.has(c))},
   place(){const e=this.empty();if(!e.length)return this.end(true);this.s.food=pick(e)},
   rate(){return Math.max(.07,.17-this.s.eaten*.003)},
-  ready(){this.paused=false;this.ov.replaceChildren($('h2',{},this.s.walls?'Ready?':'Ready? No walls'),$('p',{},'Swipe on the board, or tap an arrow, to start.'));this.ov.classList.add('on')},
+  ready(){this.paused=false;this.ov.replaceChildren($('h2',{},this.s.walls?'Ready?':'Ready? No walls'),$('p',{},'Swipe anywhere, or press the pad, to start.'));this.ov.classList.add('on')},
   turn(d){const s=this.s;if(!s||s.over||this.paused)return;if(!s.started){s.started=true;this.ov.classList.remove('on');App.stats.add('snake','games')}const last=s.q.length?s.q[s.q.length-1]:s.dir;if(d===last||d===(last+2)%4)return;if(s.q.length<2){s.q.push(d);buzz(4)}},
   advance(){const s=this.s,W=SN.W,H=SN.H;if(s.q.length)s.dir=s.q.shift();const h=s.body[0];let x=h%W+SN.DX[s.dir],y=(h/W|0)+SN.DY[s.dir];
     if(x<0||y<0||x>=W||y>=H){if(s.walls)return this.end(false,-1);x=(x+W)%W;y=(y+H)%H}const n=y*W+x,grow=n===s.food;if(!grow)s.body.pop();if(s.body.includes(n)){if(!grow)s.body.push(-1);return this.end(false,n)}s.body.unshift(n);
@@ -112,12 +112,23 @@ App.add({id:'snake',name:'Snake',
   resume(){this.paused=false;this.ov.classList.remove('on');App.games.blocks.colors.call(this);this.draw()},
   say(t){const e=this.pop;e.textContent=t;e.className='bdpop';void e.offsetWidth;e.classList.add('go')},
   build(){App.stop();App.games.blocks.colors.call(this);this.cv=$('canvas',{class:'bdc','aria-label':'Board'});this.pop=$('div',{class:'bdpop'});this.ov=$('div',{class:'bdov snov'});this.st=$('div',{class:'snst'});this.sk='';
-    const ar=(label,d,p)=>$('button',{class:'btn bdb','aria-label':label,html:bdIcon(p),onpointerdown:e=>{e.preventDefault();this.turn(d)},onclick:e=>{if(e.detail===0)this.turn(d)}});
-    this.ui.play.replaceChildren(this.st,$('div',{class:'stage snstage'},$('div',{class:'snw'},this.cv,this.pop,this.ov)),App.tip('Swipe on the board to steer, or use the arrows.'),
-      $('div',{class:'row'},ar('Left',3,'M15 5l-7 7 7 7'),ar('Up',0,'M5 15l7-7 7 7'),ar('Down',2,'M5 9l7 7 7-7'),ar('Right',1,'M9 5l7 7-7 7')));
-    const cv=this.cv;let p=null;cv.onpointerdown=e=>{try{cv.setPointerCapture(e.pointerId)}catch(x){}p={x:e.clientX,y:e.clientY}};
-    cv.onpointermove=e=>{if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;this.turn(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0));p={x:e.clientX,y:e.clientY}};
-    cv.onpointerup=cv.onpointercancel=()=>p=null;
+    /* game pad: press an arm, or roll your thumb around it like a real pad */
+    const arm=(d,label,path)=>$('div',{class:'arm a'+d,'aria-label':label,role:'button',html:bdIcon(path)});
+    const pad=$('div',{class:'sndpad'},arm(0,'Up','M5 15l7-7 7 7'),arm(3,'Left','M15 5l-7 7 7 7'),$('div',{class:'hub'}),arm(1,'Right','M9 5l7 7-7 7'),arm(2,'Down','M5 9l7 7 7-7'));
+    const lit=d=>pad.querySelectorAll('.arm').forEach(e=>e.classList.toggle('on',e.classList.contains('a'+d)));
+    const aim=e=>{const r=pad.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);if(Math.max(Math.abs(dx),Math.abs(dy))<r.width*.1)return;const d=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0);if(d!==pad.cur){pad.cur=d;lit(d);buzz(6);this.turn(d)}};
+    pad.onpointerdown=e=>{e.preventDefault();e.stopPropagation();try{pad.setPointerCapture(e.pointerId)}catch(x){}pad.cur=-1;aim(e)};
+    pad.onpointermove=e=>{if(pad.cur!==undefined&&pad.cur!==null)aim(e)};
+    pad.onpointerup=pad.onpointercancel=()=>{pad.cur=null;lit(-1)};
+    pad.onkeydown=null;
+    this.ui.play.classList.add('snplay');
+    this.ui.play.replaceChildren(this.st,$('div',{class:'stage snstage'},$('div',{class:'snw'},this.cv,this.pop,this.ov)),App.tip('Swipe anywhere on the screen, or use the pad.'),pad);
+    /* swipe anywhere on the game screen, not just the board */
+    const zone=this.ui.play;let p=null;
+    zone.onpointerdown=e=>{if(e.target.closest('button,.sndpad'))return;p={x:e.clientX,y:e.clientY,id:e.pointerId}};
+    zone.onpointermove=e=>{if(!p||e.pointerId!==p.id)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;if(Math.max(Math.abs(dx),Math.abs(dy))<14)return;this.turn(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0));p={x:e.clientX,y:e.clientY,id:e.pointerId}};
+    zone.onpointerup=zone.onpointercancel=()=>p=null;
+    const cv=this.cv;
     if(this.ro)this.ro.disconnect();this.ro=new ResizeObserver(()=>{const d=devicePixelRatio||1;cv.width=Math.round(cv.clientWidth*d);cv.height=Math.round(cv.clientHeight*d);this.draw()});this.ro.observe(cv);this.draw();this.stat();this.run()},
   stat(){const s=this.s,t=App.stats.get('snake'),best=Math.max(s.score,(s.walls?t.bw:t.bn)||0),k=[s.score,s.body.length,best].join();if(k===this.sk)return;this.sk=k;this.st.replaceChildren(...[['Score',s.score],['Length',s.body.length],['Best',best]].map(([a,b])=>$('div',{},$('small',{},a),$('b',{class:'num'},b))))},
   draw(){const c=this.cv,s=this.s;if(!c||!c.width)return;const g=c.getContext('2d'),W=SN.W,z=c.width/W,P=c=>[(c%W)*z,(c/W|0)*z];g.fillStyle=this.col.well;g.fillRect(0,0,c.width,c.height);
