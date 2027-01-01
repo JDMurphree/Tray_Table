@@ -10,7 +10,9 @@ const NET={
   shut(){const R=NET.room;try{if(R&&R.sheet&&typeof R.sheet.close==='function')R.sheet.close()}catch(e){}if(R)R.sheet=null},
   is:id=>!!(NET.room&&NET.room.live&&NET.room.game===id),
   seat:()=>NET.room?NET.room.seat:0,
-  async call(fn,args){const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
+  async call(fn,args){const t0=Date.now();try{const r=await NET.call0(fn,args);LOG.add('net',fn,args.p_ver!==undefined?'v'+args.p_ver:'',args.p_since!==undefined?'since'+args.p_since:'','ok',(Date.now()-t0)+'ms',r&&typeof r==='object'?('ver '+r.ver+(r.conflict?' CONFLICT':'')+(r.state?' +state':'')+(r.gone&&r.gone.length?' gone '+r.gone:'')):String(r).slice(0,20));return r}
+    catch(e){LOG.add('net',fn,'FAILED',(Date.now()-t0)+'ms',e.message);throw e}},
+  async call0(fn,args){const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
     try{const r=await fetch(LB.url.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',signal:c.signal,body:JSON.stringify(args),headers:{apikey:LB.key,...(LB.key.startsWith('eyJ')?{Authorization:'Bearer '+LB.key}:{}),'Content-Type':'application/json'}});
       const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}
       if(!r.ok){const e=new Error(j&&j.message||'Could not reach the server');e.server=true;throw e}return j}
@@ -60,16 +62,16 @@ const NET={
     if(r.state===undefined||r.state===null){R.ver=r.ver;NET.keep();if(!R.live&&R.paintLobby)R.paintLobby();NET.bar();return false}
     const j=JSON.stringify(r.state);R.ver=r.ver;if(j===R.last&&R.live){NET.keep();NET.bar();return false}R.last=j;
     if(!R.live){R.live=true;if(store.get('net:stash:'+R.game)===undefined)store.set('net:stash:'+R.game,store.get('g:'+R.game,null));store.set('g:'+R.game,r.state);NET.keep();NET.shut();App.open(R.game);return true}
-    store.set('g:'+R.game,r.state);NET.keep();const g=App.games[R.game];
+    store.set('g:'+R.game,r.state);NET.keep();const g=App.games[R.game];LOG.add('redraw from server ver',r.ver,r.state&&r.state.rid!==undefined?'roll#'+r.state.rid:'',App.cur===g?'on screen':'not on screen');
     if(App.cur===g){App.stop();NET.quiet=true;try{g.mount(g.ui.play)}finally{NET.quiet=false}NET.bar();buzz(15)}
     else if(App.cur!==null||document.querySelector('.home'))App.toast(`${NET.who()} moved in ${g.name}`);return true},
   who(){const R=NET.room;return R.names.filter((n,i)=>i!==R.seat).join(' and ')||'Your friend'},
   /* a game just saved itself */
-  saved(g){if(!NET.is(g.id)||NET.quiet)return;const st=g.g||g.s;if(!st)return;if(!st.net)st.net={names:NET.room.names};const j=JSON.stringify(st);if(j===NET.room.last)return;NET.room.pending=j;NET.keep();NET.flush()},
+  saved(g){if(!NET.is(g.id)||NET.quiet)return;LOG.add('save',g.id,'seq',JSON.stringify((g.s&&g.s.seq)||''));const st=g.g||g.s;if(!st)return;if(!st.net)st.net={names:NET.room.names};const j=JSON.stringify(st);if(j===NET.room.last)return;NET.room.pending=j;NET.keep();NET.flush()},
   async flush(){const R=NET.room;if(!R||!R.pending||NET.sending)return;NET.sending=true;const j=R.pending;
     try{const r=await NET.call('room_put',{p_code:R.code,p_device:LB.me(),p_ver:R.ver,p_state:JSON.parse(j)});if(NET.room!==R)return;
       const g=App.games[R.game];
-      if(r.conflict&&g.netMerge&&r.state&&App.cur===g&&NET.is(g.id)){R.ver=r.ver;R.last=JSON.stringify(r.state);const m=g.netMerge(r.state);g.s=m;store.set('g:'+R.game,m);R.pending=JSON.stringify(m);if(R.pending===R.last)R.pending=null;NET.keep();NET.quiet=true;try{g.show()}finally{NET.quiet=false}setTimeout(()=>NET.flush(),0)}
+      if(r.conflict&&g.netMerge&&r.state&&App.cur===g&&NET.is(g.id)){LOG.add('merge after conflict, server ver',r.ver);R.ver=r.ver;R.last=JSON.stringify(r.state);const m=g.netMerge(r.state);g.s=m;store.set('g:'+R.game,m);R.pending=JSON.stringify(m);if(R.pending===R.last)R.pending=null;NET.keep();NET.quiet=true;try{g.show()}finally{NET.quiet=false}setTimeout(()=>NET.flush(),0)}
       else if(r.conflict){R.pending=null;R.last=null;NET.apply(r);App.toast('Someone else moved first. Here is the latest.')}
       else{R.ver=r.ver;R.last=j;if(R.pending===j)R.pending=null;if(g.netAcked)g.netAcked(JSON.parse(j));NET.keep();NET.down=0;NET.bar()}}
     catch(e){if(e.server&&/no longer available/.test(e.message))return NET.gone();NET.down=(NET.down||0)+1;NET.bar()}
@@ -79,10 +81,10 @@ const NET={
       if(!R.live&&R.host&&r.names.length>=R.seats&&r.state===null){R.pending=JSON.stringify(NET.fresh(R.game,r.names));NET.keep();await NET.flush();if(NET.room===R&&!R.pending){const s=JSON.parse(R.last);R.last=null;NET.apply({...r,ver:R.ver,state:s})}}}
     catch(e){if(e.server&&/no longer available/.test(e.message))NET.gone();else{NET.down=(NET.down||0)+1;NET.bar()}}
     finally{NET.polling=false}},
-  gone(){const R=NET.room;if(!R)return;const away=!!App.cur;NET.drop();if(away)App.home();App.sheet('Online game ended','That game is no longer on the server. Games are cleared after 3 days without a move.',[['OK',null,1]])},
+  gone(){const R=NET.room;if(!R)return;LOG.add('game gone from server');const away=!!App.cur;NET.drop();if(away)App.home();App.sheet('Online game ended','That game is no longer on the server. Games are cleared after 3 days without a move.',[['OK',null,1]])},
 
   /* ---- leaving ---- */
-  leave(sure){const R=NET.room;if(!R)return;if(!sure)return App.sheet('Leave this online game?','The other players will see that you left. You cannot come back to it.',[['Leave',()=>NET.leave(true),1],['Stay',null]]);
+  leave(sure){const R=NET.room;if(!R)return;LOG.add('leave',sure?'confirmed':'asked');if(!sure)return App.sheet('Leave this online game?','The other players will see that you left. You cannot come back to it.',[['Leave',()=>NET.leave(true),1],['Stay',null]]);
     NET.call('room_leave',{p_code:R.code,p_device:LB.me()}).catch(()=>{});NET.drop();App.home();App.toast('You left the online game')},
   drop(){const R=NET.room;if(!R)return;if(R.live&&App.cur&&App.cur.id===R.game){App.stop();App.cur=null}if(R.live){const k='net:stash:'+R.game,s=store.get(k);if(s)store.set('g:'+R.game,s);else store.del('g:'+R.game);store.del(k)}NET.shut();NET.room=null;store.del('net:room');document.querySelectorAll('.netbar').forEach(e=>e.remove())},
 

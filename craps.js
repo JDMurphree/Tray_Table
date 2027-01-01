@@ -71,7 +71,7 @@ App.add({id:'craps',name:'Craps',
   choose(lock){App.sheet('Craps',null,[['Just me',()=>{App.stop();this.s=CR.init(['You']);this.show()},1],...(NET.on()?[['Play friends online',()=>NET.start('craps')]]:[])],lock)},
   pn(i){return this.s.net?(i===this.me()?'You':this.s.names[i]):'You'},
   /* every local change is recorded so it can be replayed if a friend's bet lands first */
-  act(op){const s=this.s,i=this.me();if(!this.ops)this.ops=[];s.seq[i]=(s.seq[i]||0)+1;op.n=s.seq[i];this.ops.push(op);this.save();this.show()},
+  act(op){LOG.add('craps',op.t,op.k||'',op.x||'',op.v||'',op.d?op.d.join('+'):'','roll#'+this.s.rid);const s=this.s,i=this.me();if(!this.ops)this.ops=[];s.seq[i]=(s.seq[i]||0)+1;op.n=s.seq[i];this.ops.push(op);this.save();this.show()},
   netAcked(st){const n=(st.seq||[])[this.me()]||0;this.ops=(this.ops||[]).filter(o=>o.n>n)},
   netMerge(st){const i=this.me(),n=(st.seq||[])[i]||0,keep=(this.ops||[]).filter(o=>o.n>n);let s=st;
     for(const o of keep){if(o.t==='roll'){if(s.rid!==o.rid)continue;s=CR.roll(s,o.d)}else if(!this.apply(s,i,o))continue;s.seq[i]=o.n}
@@ -93,11 +93,11 @@ App.add({id:'craps',name:'Craps',
     const o={t:'bet',k,x,v:this.chip};if(!this.apply(s,i,o))return;buzz(8);this.act(o)},
   /* online with friends the dice roll by themselves: a betting countdown starts once anyone has a bet down */
   CD:12,
-  left(){const s=this.s;if(!s.net||s.n<2)return null;if(!s.bets.some(b=>CR.on(b)))return null;this.cdSeen=this.cdSeen||{};if(!this.cdSeen[s.rid])this.cdSeen[s.rid]=Date.now();return Math.max(0,this.CD-Math.floor((Date.now()-this.cdSeen[s.rid])/1000))},
+  left(){const s=this.s;if(!s.net||s.n<2)return null;if(!s.bets.some(b=>CR.on(b)))return null;this.cdSeen=this.cdSeen||{};if(!this.cdSeen[s.rid]){this.cdSeen[s.rid]=Date.now();LOG.add('craps countdown start roll#'+s.rid)}return Math.max(0,this.CD-Math.floor((Date.now()-this.cdSeen[s.rid])/1000))},
   late(){const t=(this.cdSeen||{})[this.s.rid];return t?(Date.now()-t)/1000-this.CD:0},
   tick(){const s=this.s;if(!s)return;const l=this.left();if(l===null)return;const txt=l?`Dice roll in ${l}`:'Rolling…',el=this.ui.play.querySelector('.crcd');if(el)el.textContent=txt;
     const b=this.ui.play.querySelector('.row .btn.go:disabled');if(b)b.textContent=txt;
-    if(!l&&!this.rolling&&(s.shooter===this.me()||this.late()>4))this.roll(true)},
+    if(!l&&!this.rolling&&(s.shooter===this.me()||this.late()>4)){LOG.add('craps auto roll',s.shooter===this.me()?'as shooter':'for absent shooter '+s.shooter,'roll#'+s.rid);this.roll(true)}},
   roll(now){const s=this.s,i=this.me();if(this.rolling||(s.shooter!==i&&!now))return;const on=CR.on(s.bets[i]);if(!s.net&&!on)return App.toast('Put a bet down first. The Pass Line is the place to start');
     const d=CR.dice(),rid=s.rid;this.rolling=true;this.shake(d,()=>{this.rolling=false;this.s=CR.roll(this.s,d);App.stats.add('craps','rolls');App.stats.best('craps','best',this.s.best[i]);
       this.act({t:'roll',d,rid});this.result()})},
