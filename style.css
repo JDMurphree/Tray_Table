@@ -277,6 +277,15 @@ body.day .crtab{background:#2f7d5f}
 .sndpad .arm.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 @media (max-height:700px){.sndpad{grid-template-rows:repeat(3,50px);grid-template-columns:repeat(3,50px)}}
 
+/* 3.3 Craps with friends */
+.seatdot{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:5px;vertical-align:1px}
+.s0{background:#f2994a}.s1{background:#56b4f0}.s2{background:#c48ef0}.s3{background:#f4d35e}
+.crot{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;margin-top:2px}
+.seatc{font-style:normal;font:700 10px/1 BC,sans-serif;color:#111;border-radius:6px;padding:2px 4px;white-space:nowrap}
+.crcd{flex:none;text-align:center;font:700 20px/1.2 BC,sans-serif;color:#ffd75e;background:#00000033;border-radius:10px;padding:4px}
+body.day .crcd{color:#8a5a00;background:#ffd75e44}
+.crp .seat{flex-direction:column;align-items:flex-start;gap:1px;padding:5px 9px}.crp .seat span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.crp .seat small{font-size:12px}
+
 /* web build: keep clear of the notch and the home bar */
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#app{height:100%}
 .sheet{padding-bottom:calc(22px + env(safe-area-inset-bottom))}.toast{bottom:calc(92px + env(safe-area-inset-bottom))}

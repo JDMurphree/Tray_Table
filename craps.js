@@ -74,7 +74,7 @@ App.add({id:'craps',name:'Craps',
   act(op){const s=this.s,i=this.me();if(!this.ops)this.ops=[];s.seq[i]=(s.seq[i]||0)+1;op.n=s.seq[i];this.ops.push(op);this.save();this.show()},
   netAcked(st){const n=(st.seq||[])[this.me()]||0;this.ops=(this.ops||[]).filter(o=>o.n>n)},
   netMerge(st){const i=this.me(),n=(st.seq||[])[i]||0,keep=(this.ops||[]).filter(o=>o.n>n);let s=st;
-    for(const o of keep){if(o.t==='roll'){if(s.shooter!==i||s.rid!==o.rid)continue;s=CR.roll(s,o.d)}else if(!this.apply(s,i,o))continue;s.seq[i]=o.n}
+    for(const o of keep){if(o.t==='roll'){if(s.rid!==o.rid)continue;s=CR.roll(s,o.d)}else if(!this.apply(s,i,o))continue;s.seq[i]=o.n}
     this.ops=keep;return s},
   /* a bet change on state s for player i; false if it no longer fits */
   apply(s,i,o){const b=s.bets[i];
@@ -83,14 +83,22 @@ App.add({id:'craps',name:'Craps',
       if(o.k==='pass'&&b.po){s.bank[i]+=b.po;b.po=0}if(o.k==='dpass'&&b.dpo){s.bank[i]+=b.dpo;b.dpo=0}return true}
     if(o.t==='clear'){let any=false;for(const k of['po','dpo','come','dcome','field'])if(b[k]){s.bank[i]+=b[k];b[k]=0;any=true}
       for(const k of['place','hard','co'])for(const n in b[k]){s.bank[i]+=b[k][n];delete b[k][n];any=true}if(!s.point&&(b.pass||b.dpass)){s.bank[i]+=b.pass+b.dpass;b.pass=b.dpass=0;any=true}return any}
-    if(o.t==='refill'){s.bank[i]+=CR.START;return true}return false},
+    if(o.t==='refill'){s.bank[i]+=CR.START;return true}
+    return false},
   tap(k,x){const s=this.s,i=this.me();if(this.rolling)return;
     if(this.take){const w=CR.loose(s,i,k);if(!CR.get(s.bets[i],k,x))return;if(!w)return App.toast(k==='pass'?'The Pass Line bet stays up until the point is decided':'That bet stays up until it wins or loses');const o={t:'take',k,x};this.apply(s,i,o);buzz(10);return this.act(o)}
     const why=CR.can(s,i,k,x);if(why)return App.toast(why);
     if(s.bank[i]<1)return App.toast('You are out of chips');
     const room=CR.cap(s,i,k,x)-CR.get(s.bets[i],k,x);if(room<=0)return App.toast(k==='po'||k==='co'?'That is the most odds allowed: 5 times the bet':k==='dpo'?'That is the most odds allowed: 6 times the bet':'That spot is full');
     const o={t:'bet',k,x,v:this.chip};if(!this.apply(s,i,o))return;buzz(8);this.act(o)},
-  roll(){const s=this.s,i=this.me();if(this.rolling||s.shooter!==i)return;const on=CR.on(s.bets[i]);if(!s.net&&!on)return App.toast('Put a bet down first. The Pass Line is the place to start');
+  /* online with friends the dice roll by themselves: a betting countdown starts once anyone has a bet down */
+  CD:12,
+  left(){const s=this.s;if(!s.net||s.n<2)return null;if(!s.bets.some(b=>CR.on(b)))return null;this.cdSeen=this.cdSeen||{};if(!this.cdSeen[s.rid])this.cdSeen[s.rid]=Date.now();return Math.max(0,this.CD-Math.floor((Date.now()-this.cdSeen[s.rid])/1000))},
+  late(){const t=(this.cdSeen||{})[this.s.rid];return t?(Date.now()-t)/1000-this.CD:0},
+  tick(){const s=this.s;if(!s)return;const l=this.left();if(l===null)return;const txt=l?`Dice roll in ${l}`:'Rolling…',el=this.ui.play.querySelector('.crcd');if(el)el.textContent=txt;
+    const b=this.ui.play.querySelector('.row .btn.go:disabled');if(b)b.textContent=txt;
+    if(!l&&!this.rolling&&(s.shooter===this.me()||this.late()>4))this.roll(true)},
+  roll(now){const s=this.s,i=this.me();if(this.rolling||(s.shooter!==i&&!now))return;const on=CR.on(s.bets[i]);if(!s.net&&!on)return App.toast('Put a bet down first. The Pass Line is the place to start');
     const d=CR.dice(),rid=s.rid;this.rolling=true;this.shake(d,()=>{this.rolling=false;this.s=CR.roll(this.s,d);App.stats.add('craps','rolls');App.stats.best('craps','best',this.s.best[i]);
       this.act({t:'roll',d,rid});this.result()})},
   shake(d,done){const D=this.ui.play.querySelectorAll('.crd .cdie');let k=0;buzz(20);const step=()=>{if(k++<8){D.forEach(e=>{e.innerHTML=crPips(1+Math.random()*6|0);e.style.transform=`rotate(${Math.random()*40-20}deg)`});App.later(step,65)}else{D.forEach((e,j)=>{e.innerHTML=crPips(d[j]);e.style.transform=''});done()}};step()},
@@ -99,19 +107,21 @@ App.add({id:'craps',name:'Craps',
   show(){const s=this.s,i=this.me(),b=s.bets[i],p=s.point,mine=s.shooter===i;this.save();this.ui.info(s.net?'':'$'+money(s.bank[i]));
     if(s.rid!==this.seen&&this.seen!==undefined&&s.net){this.seen=s.rid;setTimeout(()=>this.result(),50)}this.seen=s.rid;
     const chipv=v=>v?$('i',{class:'chipv num'},'$'+money(v)):null,on=CR.on(b);
-    const spot=(k,x,label,sub,cls='')=>{const v=CR.get(b,k,x),why=this.take?'':CR.can(s,i,k,x);return $('button',{class:'crs '+cls+(why&&!v?' off':'')+(v?' has':''),onclick:()=>this.tap(k,x)},$('b',{},label),sub?$('small',{},sub):null,chipv(v))};
+    const ini=j=>(s.names[j]||'?').trim()[0].toUpperCase();
+    const theirs=(k,x)=>{if(!s.net)return null;const l=range(s.n).filter(j=>j!==i).map(j=>[j,CR.get(s.bets[j],k,x)]).filter(v=>v[1]);return l.length?$('span',{class:'crot'},l.map(([j,v])=>$('i',{class:'seatc s'+j+' num'},ini(j)+' $'+money(v)))):null};
+    const spot=(k,x,label,sub,cls='')=>{const v=CR.get(b,k,x),why=this.take?'':CR.can(s,i,k,x);return $('button',{class:'crs '+cls+(why&&!v?' off':'')+(v?' has':''),onclick:()=>this.tap(k,x)},$('b',{},label),sub?$('small',{},sub):null,chipv(v),theirs(k,x))};
     const num=n=>{const c=b.comes[n],dc=b.dcomes[n],o=b.co[n],v=b.place[n];
       return $('button',{class:'crn'+(p===n?' pt':'')+(v?' has':''),onclick:()=>this.tap(this.oddsMode&&c?'co':'place',n)},$('b',{class:'num'},n===6?'SIX':n===9?'NINE':n),p===n?$('span',{class:'puck'},'ON'):null,
-        chipv(v),c?$('i',{class:'chipc num'},'C $'+money(c)+(o?' +'+money(o):'')):null,dc?$('i',{class:'chipc dc num'},'DC $'+money(dc)):null)};
+        chipv(v),c?$('i',{class:'chipc num'},'C $'+money(c)+(o?' +'+money(o):'')):null,dc?$('i',{class:'chipc dc num'},'DC $'+money(dc)):null,theirs('place',n),theirs('comes',n))};
     const r=s.res[i],last=s.rid?CR.said(s):'',net=r&&r.items.length?r.net:null;
-    const next=this.take?'Tap a bet to take it back':!p?(on?(mine?'Tap Roll for the come-out':`Waiting for ${this.pn(s.shooter)} to roll`):s.net&&mine?'You have the dice. Bet the Pass Line, then roll':s.net?`${this.pn(s.shooter)} has the dice. Bet the Pass Line`:'Put chips on the Pass Line to start'):(b.pass&&!b.po?`Point is ${p}. Add odds behind your Pass bet, or roll`:mine?`Point is ${p}. Roll a ${p} before a 7`:`Point is ${p}. Waiting for ${this.pn(s.shooter)}`);
+    const next=this.take?'Tap a bet to take it back':!p?(on?(s.net&&s.n>1?'Dice roll when the countdown ends. Add bets now':mine?'Tap Roll for the come-out':`Waiting for ${this.pn(s.shooter)} to roll`):s.net&&s.n>1?(s.bets.some(x=>CR.on(x))?'Dice roll when the countdown ends. Bet the Pass Line':'Bet the Pass Line. The dice roll 12 seconds after the first bet'):'Put chips on the Pass Line to start'):(b.pass&&!b.po?`Point is ${p}. Add odds behind your Pass bet, or roll`:s.net&&s.n>1||mine?`Point is ${p}. A ${p} before a 7 wins the Pass Line`:`Point is ${p}. Waiting for ${this.pn(s.shooter)}`);
     const tip=!App.opt.tips?null:this.take?'Line bets and Come bets on a number have to stay up.':!p?'The come-out: 7 or 11 wins the Pass Line, 2, 3 or 12 loses. Anything else becomes the point.':b.pass&&!b.po?`Odds pay true odds with no house edge: ${({4:'2 to 1',10:'2 to 1',5:'3 to 2',9:'3 to 2',6:'6 to 5',8:'6 to 5'})[p]} on a ${p}.`:'Place bets and hardways are off on the come-out roll. Bet the 6 or 8 in $6 steps for full pay.';
-    const players=s.net?$('div',{class:'crp'},range(s.n).map(j=>$('div',{class:'seat'+(s.shooter===j?' on':'')},$('span',{},this.pn(j)+(s.shooter===j?' 🎲':'')),$('small',{class:'num'},'$'+money(s.bank[j]+CR.on(s.bets[j])))))):null;
+    const players=s.net?$('div',{class:'crp'},range(s.n).map(j=>$('div',{class:'seat'+(s.shooter===j?' on':'')},$('span',{},$('i',{class:'seatdot s'+j}),this.pn(j)+(s.shooter===j?' 🎲':'')),$('small',{class:'num'},'$'+money(s.bank[j])+(CR.on(s.bets[j])?' · $'+money(CR.on(s.bets[j]))+' bet':''))))):null;
     const broke=s.bank[i]<5&&!on;
     this.ui.play.replaceChildren(players||'',
       $('div',{class:'crh'},$('div',{class:'crd'},s.dice.map(v=>$('div',{class:'cdie',html:crPips(v)}))),
         $('div',{class:'crt'},$('b',{},p?'Point '+p:'Come-out roll'),$('span',{},last||'Place your bets'),net!==null?$('span',{class:'crnet num '+(net>0?'up':net<0?'dn':'')},(net>0?'+$':net<0?'−$':'±$')+money(Math.abs(net))):null),$('div',{class:'crwin num'})),
-      $('div',{class:'say'},next),tip?$('p',{class:'tip'},tip):'',
+      $('div',{class:'say'},next),this.left()!==null?$('div',{class:'crcd num'},this.left()?`Dice roll in ${this.left()}`:'Rolling…'):'',tip?$('p',{class:'tip'},tip):'',
       $('div',{class:'crtab'},
         $('div',{class:'crnums'},CR.NUMS.map(num)),
         $('div',{class:'crrow'},spot('come',0,'Come','',`w2`),spot('dcome',0,"Don't Come",'','w1')),
@@ -124,5 +134,5 @@ App.add({id:'craps',name:'Craps',
         $('button',{class:'crc t'+(this.take?' sel':''),onclick:()=>{this.take=!this.take;this.show()}},'Take back')),
       $('div',{class:'row'},$('div',{class:'crbank'},$('b',{class:'num'},'$'+money(s.bank[i])),$('small',{},on?`$${money(on)} on the table`:'Your chips')),
         broke?btn('Refill $1,000',()=>{const o={t:'refill'};this.apply(s,i,o);App.stats.add('craps','refill');this.act(o)},'go')
-          :btn(mine?'Roll':`${this.pn(s.shooter)} rolls`,()=>this.roll(),'go',!mine)))}
+          :this.left()!==null?(mine?btn('Roll now',()=>this.roll(true),'go'):btn(this.left()?`Dice roll in ${this.left()}`:'Rolling…',null,'go',true)):btn(mine?'Roll':s.net&&s.n>1?'Bet to start':`${this.pn(s.shooter)} rolls`,()=>this.roll(),'go',!mine)))}
 });
